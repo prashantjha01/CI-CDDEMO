@@ -1,0 +1,34 @@
+name: SysAdmin Docker & HealthCheck Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  infra-check-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout Code
+        uses: actions/checkout@v4
+
+      - name: 2. Run Server Health Check (PowerShell)
+        shell: pwsh
+        run: |
+          Write-Host "Checking Build Agent System Health..."
+          Get-Date
+          Get-Uptime
+          df -h
+
+      - name: 3. Build Docker Image
+        run: |
+          docker build -t opeff-demo-app:v1 .
+          docker images
+
+      - name: 4. Test Docker Container
+        run: |
+          docker run -d --name test-web -p 8080:80 opeff-demo-app:v1
+          sleep 3
+          curl http://localhost:8080
+          docker stop test-web
